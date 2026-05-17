@@ -27,14 +27,19 @@ without an account or paywall.
 ## The one-paragraph version
 
 Bidet AI is a solo project. It records single-speaker speech on an
-Android phone, transcribes it on-device, and then uses **Gemma 4 E2B/E4B
+Android phone, transcribes it on-device with a small dedicated speech
+model (**Moonshine-Tiny** via sherpa-onnx), and then uses **Gemma 4
 running locally via LiteRT-LM** to restructure the raw transcript into
-readable, organized output. Everything — the speech-to-text and the
-language-model cleanup — happens on the phone's own silicon. The only
-network access the full app needs is a one-time model download; after
-that it works fully offline. The author built it for first-person use:
-brains that move faster than fingers, where the keyboard is the
-bottleneck and the thinking is fine.
+readable, organized output. The shipped build runs the **E2B** Gemma 4
+variant — that is the variant verified on the target 3-year-old Pixel 8
+Pro (the larger E4B variant exceeded that device's memory budget, so
+E2B is what ships; E4B is the architecture target for newer hardware).
+Everything — the speech-to-text and the language-model cleanup —
+happens on the phone's own silicon. The only network access the full
+app needs is a one-time model download; after that it works fully
+offline. The author built it for first-person use: brains that move
+faster than fingers, where the keyboard is the bottleneck and the
+thinking is fine.
 
 ## How Gemma 4 runs on-device
 
@@ -49,7 +54,7 @@ Pixel 8 Pro (Tensor G3) — all inference is local
                      ▼  RAW transcript (streamed as you talk)
                      │
    ┌─────────────────┴───────────────────────────────────────────┐
-   │  Gemma 4 E2B / E4B  via  LiteRT-LM   (local, on-device)      │
+   │  Gemma 4 (E2B shipped)  via  LiteRT-LM  (local, on-device)  │
    │                                                              │
    │  BidetSharedLiteRtEngineProvider                             │
    │    • ONE com.google.ai.edge.litertlm.Engine for the process  │
@@ -73,13 +78,23 @@ Pixel 8 Pro (Tensor G3) — all inference is local
     Tensor G3 decode budget)
 ```
 
-The model is **Gemma 4 E2B / E4B** in LiteRT-LM format. Inference is
+The shipped model is **Gemma 4 E2B** (the `gemma-4-E2B-it` LiteRT-LM
+build, ~2.4 GB), downloaded from a public Hugging Face repo. E2B is
+what the live build downloads and runs; the larger E4B variant was
+tried earlier but exceeded the Pixel 8 Pro's memory budget and was
+replaced by E2B — E4B remains the architecture target for
+newer/larger-memory hardware. The on-device speech model is
+**Moonshine-Tiny v2** (English, ~27M parameters, MIT license) run via
+**sherpa-onnx** — it replaced an earlier whisper.cpp prototype because
+it is smaller, faster, and more accurate at that size. Inference is
 done with the `com.google.ai.edge.litertlm` API (`Engine`,
 `Conversation`, `ConversationConfig`, `SamplerConfig`,
 `MessageCallback`). There is no server call anywhere in the generation
 path — the only network use in the full app is the first-run model
-download from a public Hugging Face repo (no auth required), after
-which the app is fully offline.
+download (no auth required), after which the app is fully offline. The
+in-tree code comments still say "E4B" in places; those are stale
+historical notes — the authoritative model identifier is the
+`gemma-4-E2B-it` constant in the full app's `BidetModelProvider`.
 
 ## Where to read the Gemma 4 code (start here)
 
